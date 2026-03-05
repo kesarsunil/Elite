@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "80404257368",
+    "project_id": "fatt-3b2a1",
+    "storage_bucket": "fatt-3b2a1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:80404257368:android:4d9638783fe3327a90082d",
+        "android_client_info": {
+          "package_name": "com.example.fatt"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH5oWnfH4ouaLKG-c2sZWKdS9PMKqCez0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
