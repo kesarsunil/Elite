@@ -150,34 +150,22 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
         timeSlot: _selectedTimeSlot!,
       );
 
-      // Also send local notifications for students currently logged in
-      for (var student in studentAttendance) {
-        final studentName = student['name'] ?? 'Student';
-        final isPresent = student['present'] ?? false;
-
-        try {
-          await _notificationService.sendAttendanceMarkedNotification(
-            studentName: studentName,
-            facultyName: widget.facultyData['name'],
-            className: className,
-            timeSlot: _selectedTimeSlot!,
-            isPresent: isPresent,
-          );
-        } catch (e) {
-          print('  ❌ Failed to send local notification to $studentName: $e');
-        }
-      }
-      print('✅ All notifications sent!');
+      // Show a single confirmation notification to the faculty
+      final presentCount =
+          studentAttendance.where((s) => s['present'] == true).length;
+      await _notificationService.sendNotification(
+        title: '✅ Attendance Submitted',
+        body:
+            '$className · $presentCount/${studentAttendance.length} present\nTime: ${_selectedTimeSlot!}',
+        payload: 'attendance_submitted',
+      );
+      print('✅ Attendance saved and faculty notified!');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Attendance is completed!'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 3),
-          ),
-        );
-        Navigator.pop(context, true); // Return true to indicate success
+        Navigator.pop(context, {
+          'className': className,
+          'timeSlot': _selectedTimeSlot,
+        });
       }
     } catch (e) {
       if (mounted) {

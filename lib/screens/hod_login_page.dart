@@ -59,13 +59,19 @@ class _HODLoginPageState extends State<HODLoginPage> {
     }
   }
 
+  static const _bg = Color(0xFF0A0A0A);
+  static const _card = Color(0xFF1A1A1A);
+  static const _green = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
         title: const Text('HOD Login'),
-        backgroundColor: const Color(0xFFc2fad9),
-        foregroundColor: Colors.black,
+        backgroundColor: _bg,
+        foregroundColor: Colors.white,
+        elevation: 0,
       ),
       body: Center(
         child: SingleChildScrollView(
@@ -76,31 +82,62 @@ class _HODLoginPageState extends State<HODLoginPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFc2fad9).withOpacity(0.3),
+                    color: _green.withOpacity(0.15),
                     shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _green.withOpacity(0.25),
+                        blurRadius: 30,
+                        spreadRadius: 4,
+                      ),
+                    ],
                   ),
                   child: const Icon(
-                    Icons.admin_panel_settings,
-                    size: 80,
-                    color: Color(0xFFc2fad9),
+                    Icons.domain_rounded,
+                    size: 72,
+                    color: _green,
                   ),
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 24),
                 const Text(
                   'Head of Department',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Sign in to your account',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Colors.white.withOpacity(0.45),
+                  ),
                 ),
                 const SizedBox(height: 40),
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
+                  style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Email',
-                    prefixIcon: const Icon(Icons.email),
+                    labelStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
+                    prefixIcon: Icon(
+                      Icons.email,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
+                    filled: true,
+                    fillColor: _card,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: _green, width: 1.5),
                     ),
                   ),
                   validator: (value) {
@@ -110,27 +147,37 @@ class _HODLoginPageState extends State<HODLoginPage> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
+                  style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock),
+                    labelStyle: TextStyle(color: Colors.white.withOpacity(0.6)),
+                    prefixIcon: Icon(
+                      Icons.lock,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility
                             : Icons.visibility_off,
+                        color: Colors.white.withOpacity(0.5),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
                     ),
+                    filled: true,
+                    fillColor: _card,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: _green, width: 1.5),
                     ),
                   ),
                   validator: (value) {
@@ -140,22 +187,28 @@ class _HODLoginPageState extends State<HODLoginPage> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 30),
+                const SizedBox(height: 28),
                 SizedBox(
                   width: double.infinity,
-                  height: 50,
+                  height: 52,
                   child: ElevatedButton(
                     onPressed: _isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFc2fad9),
-                      foregroundColor: Colors.black,
+                      backgroundColor: _green,
+                      foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
                     child: _isLoading
-                        ? const CircularProgressIndicator(color: Colors.black)
-                        : const Text('Login', style: TextStyle(fontSize: 18)),
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            'Login',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ],

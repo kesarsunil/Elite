@@ -9,16 +9,22 @@ class FacultyPage extends StatelessWidget {
 
   const FacultyPage({super.key, required this.userData});
 
+  static const _accent = Color(0xFF059669);
+  static const _bg = Color(0xFF0A0A0A);
+  static const _card = Color(0xFF1A1A1A);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
         title: const Text('Faculty Dashboard'),
-        backgroundColor: Colors.green,
+        backgroundColor: _bg,
         foregroundColor: Colors.white,
+        elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded),
             onPressed: () {
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
@@ -34,73 +40,89 @@ class FacultyPage extends StatelessWidget {
               child: Column(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(30),
+                    padding: const EdgeInsets.all(26),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
+                      color: _accent.withOpacity(0.15),
                       shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: _accent.withOpacity(0.25),
+                          blurRadius: 30,
+                          spreadRadius: 4,
+                        ),
+                      ],
                     ),
-                    child: Icon(
-                      Icons.person,
-                      size: 80,
-                      color: Colors.green.shade700,
+                    child: const Icon(
+                      Icons.school_rounded,
+                      size: 64,
+                      color: _accent,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   Text(
                     userData['name'] ?? 'Faculty Member',
                     style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     userData['email'] ?? '',
-                    style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.white.withOpacity(0.5),
+                    ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 40),
-            const Text(
-              'Welcome to Faculty Portal',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 20),
-            _buildInfoCard('Account Information', [
-              _buildInfoRow('Name', userData['name'] ?? 'N/A'),
-              _buildInfoRow('Email', userData['email'] ?? 'N/A'),
-              _buildInfoRow(
-                'Created At',
-                userData['createdAt'] != null
-                    ? DateTime.parse(
-                        userData['createdAt'],
-                      ).toString().substring(0, 16)
-                    : 'N/A',
+            const SizedBox(height: 32),
+            _buildInfoCard(userData),
+            const SizedBox(height: 24),
+            Text(
+              'Quick Actions',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: Colors.white.withOpacity(0.4),
+                letterSpacing: 1.2,
               ),
-            ]),
-            const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 12),
             _buildFeatureCard(
               context,
               'Take Attendance',
-              Icons.how_to_reg,
-              Colors.green,
-              () {
-                Navigator.push(
+              Icons.how_to_reg_rounded,
+              _accent,
+              () async {
+                final result = await Navigator.push<Map<String, dynamic>>(
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
                         TakeAttendancePage(facultyData: userData),
                   ),
                 );
+                if (result != null && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '\u2705 Attendance submitted for ${result['className']} (${result['timeSlot']})',
+                      ),
+                      backgroundColor: _accent,
+                      duration: const Duration(seconds: 4),
+                    ),
+                  );
+                }
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildFeatureCard(
               context,
               'Attendance History',
-              Icons.history,
-              Colors.teal,
+              Icons.history_rounded,
+              const Color(0xFF0D9488),
               () {
                 Navigator.push(
                   context,
@@ -111,12 +133,12 @@ class FacultyPage extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildFeatureCard(
               context,
               'Student Queries',
-              Icons.question_answer,
-              Colors.blue,
+              Icons.forum_rounded,
+              const Color(0xFF2563EB),
               () {
                 Navigator.push(
                   context,
@@ -127,12 +149,12 @@ class FacultyPage extends StatelessWidget {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _buildFeatureCard(
               context,
               'Leave Requests',
-              Icons.event_note,
-              Colors.deepPurple,
+              Icons.event_note_rounded,
+              const Color(0xFF7C3AED),
               () {
                 Navigator.push(
                   context,
@@ -144,46 +166,74 @@ class FacultyPage extends StatelessWidget {
                 );
               },
             ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoCard(String title, List<Widget> children) {
-    return Card(
-      elevation: 4,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+  Widget _buildInfoCard(Map<String, dynamic> data) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.07)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Account Information',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withOpacity(0.4),
+              letterSpacing: 1.1,
             ),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+          _buildInfoRow('Name', data['name'] ?? 'N/A'),
+          _buildInfoRow('Email', data['email'] ?? 'N/A'),
+          _buildInfoRow(
+            'Joined',
+            data['createdAt'] != null
+                ? DateTime.parse(data['createdAt']).toString().substring(0, 16)
+                : 'N/A',
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: 7.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 100,
+            width: 70,
             child: Text(
-              '$label:',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: Colors.white.withOpacity(0.45),
+              ),
             ),
           ),
-          Expanded(child: Text(value)),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Colors.white,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -196,34 +246,50 @@ class FacultyPage extends StatelessWidget {
     Color color,
     VoidCallback onTap,
   ) {
-    return Card(
-      elevation: 4,
+    return Material(
+      color: _card,
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withOpacity(0.06)),
+          ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.1),
+                  color: color.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(0.2),
+                      blurRadius: 12,
+                      spreadRadius: 0,
+                    ),
+                  ],
                 ),
-                child: Icon(icon, color: color, size: 30),
+                child: Icon(icon, color: color, size: 26),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
                   ),
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white.withOpacity(0.3),
+              ),
             ],
           ),
         ),

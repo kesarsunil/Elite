@@ -61,6 +61,54 @@ class LeaveService {
     return absentRecords;
   }
 
+  /// Get student's absent records for a date range (fromDate to toDate inclusive)
+  Future<List<Map<String, dynamic>>> getStudentAbsentRecordsForDateRange(
+    String studentEmail,
+    String fromDate,
+    String toDate,
+  ) async {
+    final absentRecords = <Map<String, dynamic>>[];
+
+    final attendanceQuery = await _firestore
+        .collection('attendance')
+        .where('date', isGreaterThanOrEqualTo: fromDate)
+        .where('date', isLessThanOrEqualTo: toDate)
+        .get();
+
+    for (var doc in attendanceQuery.docs) {
+      final data = doc.data();
+      final students = List<Map<String, dynamic>>.from(data['students'] ?? []);
+
+      for (var student in students) {
+        if (student['email'] == studentEmail) {
+          final isPresent = student['present'] ?? false;
+          final leaveApproved = student['leaveApproved'] ?? false;
+
+          if (!isPresent && !leaveApproved) {
+            absentRecords.add({
+              'attendanceId': doc.id,
+              'date': data['date'],
+              'subject': data['subject'],
+              'timeSlot': data['timeSlot'],
+              'facultyEmail': data['facultyEmail'],
+              'facultyName': data['facultyName'],
+            });
+          }
+          break;
+        }
+      }
+    }
+
+    // Sort by date then timeSlot
+    absentRecords.sort((a, b) {
+      final cmp = (a['date'] as String).compareTo(b['date'] as String);
+      if (cmp != 0) return cmp;
+      return (a['timeSlot'] as String).compareTo(b['timeSlot'] as String);
+    });
+
+    return absentRecords;
+  }
+
   /// Get student's absent records
   Future<List<Map<String, dynamic>>> getStudentAbsentRecords(
     String studentEmail,

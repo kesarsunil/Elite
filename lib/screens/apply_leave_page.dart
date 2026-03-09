@@ -24,12 +24,12 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
   final TextEditingController _reasonController = TextEditingController();
   final TextEditingController _proofController = TextEditingController();
 
-  DateTime? _selectedDate;
+  DateTime? _fromDate;
+  DateTime? _toDate;
   List<Map<String, dynamic>> _absentRecords = [];
   Set<int> _selectedAbsences = {};
   bool _isLoading = false;
   String? _selectedFileName;
-  String? _selectedFilePath;
 
   @override
   void initState() {
@@ -44,36 +44,61 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
     super.dispose();
   }
 
-  Future<void> _selectDate() async {
+  Future<void> _selectFromDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: _fromDate ?? DateTime.now(),
       firstDate: DateTime.now().subtract(const Duration(days: 60)),
       lastDate: DateTime.now(),
     );
 
     if (picked != null) {
       setState(() {
-        _selectedDate = picked;
+        _fromDate = picked;
+        if (_toDate != null && _toDate!.isBefore(picked)) {
+          _toDate = null;
+        }
         _absentRecords = [];
         _selectedAbsences = {};
       });
-      await _loadAbsentRecordsForDate();
+      await _loadAbsentRecordsForDateRange();
     }
   }
 
-  Future<void> _loadAbsentRecordsForDate() async {
-    if (_selectedDate == null) return;
+  Future<void> _selectToDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _toDate ?? _fromDate ?? DateTime.now(),
+      firstDate: _fromDate ?? DateTime.now().subtract(const Duration(days: 60)),
+      lastDate: DateTime.now(),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _toDate = picked;
+        _absentRecords = [];
+        _selectedAbsences = {};
+      });
+      await _loadAbsentRecordsForDateRange();
+    }
+  }
+
+  Future<void> _loadAbsentRecordsForDateRange() async {
+    if (_fromDate == null) return;
+
+    final effectiveToDate = _toDate ?? _fromDate!;
 
     setState(() {
       _isLoading = true;
     });
 
     try {
-      final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate!);
-      final records = await _leaveService.getStudentAbsentRecordsForDate(
+      final fromStr = DateFormat('yyyy-MM-dd').format(_fromDate!);
+      final toStr = DateFormat('yyyy-MM-dd').format(effectiveToDate);
+      final records = await _leaveService.getStudentAbsentRecordsForDateRange(
         widget.studentEmail,
-        dateStr,
+        fromStr,
+        toStr,
       );
 
       setState(() {
@@ -95,15 +120,6 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
     }
   }
 
-  String _formatDate(String dateStr) {
-    try {
-      final date = DateTime.parse(dateStr);
-      return DateFormat('MMM dd, yyyy (EEE)').format(date);
-    } catch (e) {
-      return dateStr;
-    }
-  }
-
   Future<void> _pickPDFFile() async {
     try {
       FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -115,7 +131,6 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
       if (result != null && result.files.isNotEmpty) {
         setState(() {
           _selectedFileName = result.files.first.name;
-          _selectedFilePath = result.files.first.path;
           _proofController.text = result.files.first.name;
         });
 
@@ -219,33 +234,58 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
             Icon(icon, size: 60, color: Colors.teal),
             const SizedBox(height: 10),
             Text(
-              _selectedDate == null
-                  ? 'Select Date to View Absences'
+              _fromDate == null
+                  ? 'Select Date Range to View Absences'
                   : 'Select Classes to Apply Leave',
               style: Theme.of(context).textTheme.headlineSmall,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 20),
 
-            // Date Selection Card
+            // From Date Selection Card
             Card(
               elevation: 2,
               child: ListTile(
                 leading: const Icon(Icons.calendar_today, color: Colors.teal),
-                title: const Text('Select Date'),
+                title: const Text('From Date'),
                 subtitle: Text(
-                  _selectedDate == null
-                      ? 'Tap to select a date'
-                      : DateFormat('EEEE, MMM dd, yyyy').format(_selectedDate!),
+                  _fromDate == null
+                      ? 'Tap to select start date'
+                      : DateFormat('EEEE, MMM dd, yyyy').format(_fromDate!),
                   style: TextStyle(
-                    fontWeight: _selectedDate != null
+                    fontWeight: _fromDate != null
                         ? FontWeight.bold
                         : FontWeight.normal,
-                    color: _selectedDate != null ? Colors.teal : Colors.grey,
+                    color: _fromDate != null ? Colors.teal : Colors.grey,
                   ),
                 ),
                 trailing: const Icon(Icons.arrow_forward_ios),
-                onTap: _selectDate,
+                onTap: _selectFromDate,
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // To Date Selection Card
+            Card(
+              elevation: 2,
+              child: ListTile(
+                leading: const Icon(Icons.event, color: Colors.teal),
+                title: const Text('To Date'),
+                subtitle: Text(
+                  _fromDate == null
+                      ? 'Select from date first'
+                      : _toDate == null
+                      ? 'Tap to select end date (optional)'
+                      : DateFormat('EEEE, MMM dd, yyyy').format(_toDate!),
+                  style: TextStyle(
+                    fontWeight: _toDate != null
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: _toDate != null ? Colors.teal : Colors.grey,
+                  ),
+                ),
+                trailing: const Icon(Icons.arrow_forward_ios),
+                onTap: _fromDate != null ? _selectToDate : null,
               ),
             ),
             const SizedBox(height: 20),
@@ -258,7 +298,7 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                   child: CircularProgressIndicator(),
                 ),
               )
-            else if (_selectedDate != null && _absentRecords.isEmpty)
+            else if (_fromDate != null && _absentRecords.isEmpty)
               Card(
                 color: Colors.green.shade50,
                 child: Padding(
@@ -272,7 +312,7 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'No Absences on This Date!',
+                        'No Absences Found!',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -281,7 +321,9 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'You were present in all classes on ${DateFormat('MMM dd, yyyy').format(_selectedDate!)}',
+                        _toDate != null
+                            ? 'You were present in all classes from ${DateFormat('MMM dd').format(_fromDate!)} to ${DateFormat('MMM dd, yyyy').format(_toDate!)}'
+                            : 'You were present in all classes on ${DateFormat('MMM dd, yyyy').format(_fromDate!)}',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.green.shade700),
                       ),
@@ -289,7 +331,7 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                   ),
                 ),
               )
-            else if (_selectedDate != null && _absentRecords.isNotEmpty) ...[
+            else if (_fromDate != null && _absentRecords.isNotEmpty) ...[
               // Info banner
               Card(
                 color: Colors.orange.shade50,
@@ -301,7 +343,9 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Found ${_absentRecords.length} absence(s) on ${DateFormat('MMM dd, yyyy').format(_selectedDate!)}',
+                          _toDate != null
+                              ? 'Found ${_absentRecords.length} absence(s) from ${DateFormat('MMM dd').format(_fromDate!)} to ${DateFormat('MMM dd, yyyy').format(_toDate!)}'
+                              : 'Found ${_absentRecords.length} absence(s) on ${DateFormat('MMM dd, yyyy').format(_fromDate!)}',
                           style: TextStyle(
                             color: Colors.orange.shade900,
                             fontWeight: FontWeight.bold,
@@ -341,6 +385,18 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.calendar_today,
+                                size: 14,
+                                color: Colors.grey.shade600,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(record['date'] ?? ''),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
                           Row(
                             children: [
                               Icon(
@@ -504,7 +560,6 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                                 onPressed: () {
                                   setState(() {
                                     _selectedFileName = null;
-                                    _selectedFilePath = null;
                                     _proofController.clear();
                                   });
                                 },
@@ -581,7 +636,7 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        'Select a date above to view your absences',
+                        'Select a date range above to view your absences',
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.grey.shade600,

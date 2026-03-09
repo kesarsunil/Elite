@@ -99,6 +99,18 @@ class ScheduleService {
     }
   }
 
+  // Get all schedules (for students to view full timetable)
+  Future<List<Map<String, dynamic>>> getAllSchedules() async {
+    try {
+      final snapshot = await _firestore.collection('schedules').get();
+      return snapshot.docs
+          .map((doc) => {'id': doc.id, ...doc.data()})
+          .toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
   // Delete a schedule
   Future<void> deleteSchedule(String scheduleId) async {
     try {

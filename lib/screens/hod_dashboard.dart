@@ -14,13 +14,19 @@ class _HODDashboardState extends State<HODDashboard> {
   final AuthService _authService = AuthService();
   int _selectedIndex = 0;
 
+  static const _bg = Color(0xFF0A0A0A);
+  static const _card = Color(0xFF1A1A1A);
+  static const _green = Color(0xFF7C3AED);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
         title: const Text('HOD Dashboard'),
-        backgroundColor: const Color(0xFFc2fad9),
-        foregroundColor: Colors.black,
+        backgroundColor: _bg,
+        foregroundColor: Colors.white,
+        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.bug_report),
@@ -45,6 +51,9 @@ class _HODDashboardState extends State<HODDashboard> {
       body: _selectedIndex == 0 ? _buildFacultyTab() : _buildStudentsTab(),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
+        backgroundColor: _card,
+        selectedItemColor: _green,
+        unselectedItemColor: Colors.white38,
         onTap: (index) {
           setState(() {
             _selectedIndex = index;
@@ -68,9 +77,12 @@ class _HODDashboardState extends State<HODDashboard> {
             icon: const Icon(Icons.add),
             label: const Text('Add Faculty'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFc2fad9),
-              foregroundColor: Colors.black,
+              backgroundColor: _green,
+              foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ),
@@ -99,20 +111,43 @@ class _HODDashboardState extends State<HODDashboard> {
                   final fac = faculty[index];
                   return Card(
                     margin: const EdgeInsets.only(bottom: 12),
+                    color: _card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: const Color(0xFFc2fad9),
+                        backgroundColor: _green.withOpacity(0.2),
                         child: Text(
                           fac['name']?[0].toUpperCase() ?? 'F',
-                          style: const TextStyle(color: Colors.black),
+                          style: const TextStyle(
+                            color: _green,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      title: Text(fac['name'] ?? 'Unknown'),
+                      title: Text(
+                        fac['name'] ?? 'Unknown',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Email: ${fac['email'] ?? 'N/A'}'),
-                          Text('Password: ${fac['password'] ?? 'N/A'}'),
+                          Text(
+                            'Email: ${fac['email'] ?? 'N/A'}',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.55),
+                            ),
+                          ),
+                          Text(
+                            'Password: ${fac['password'] ?? 'N/A'}',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.55),
+                            ),
+                          ),
                         ],
                       ),
                       trailing: Row(
@@ -163,9 +198,12 @@ class _HODDashboardState extends State<HODDashboard> {
             icon: const Icon(Icons.add),
             label: const Text('Add Student'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFc2fad9),
-              foregroundColor: Colors.black,
+              backgroundColor: _green,
+              foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 50),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
           ),
         ),
@@ -194,20 +232,45 @@ class _HODDashboardState extends State<HODDashboard> {
                   final student = students[index];
                   return Card(
                     margin: const EdgeInsets.only(bottom: 12),
+                    color: _card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: Colors.orange,
+                        backgroundColor: const Color(
+                          0xFFB45309,
+                        ).withOpacity(0.2),
                         child: Text(
                           student['name']?[0].toUpperCase() ?? 'S',
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(
+                            color: Color(0xFFB45309),
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
-                      title: Text(student['name'] ?? 'Unknown'),
+                      title: Text(
+                        student['name'] ?? 'Unknown',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Email: ${student['email'] ?? 'N/A'}'),
-                          Text('Password: ${student['password'] ?? 'N/A'}'),
+                          Text(
+                            'Email: ${student['email'] ?? 'N/A'}',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.55),
+                            ),
+                          ),
+                          Text(
+                            'Password: ${student['password'] ?? 'N/A'}',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.55),
+                            ),
+                          ),
                         ],
                       ),
                       trailing: IconButton(
@@ -234,7 +297,11 @@ class _HODDashboardState extends State<HODDashboard> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Add Faculty'),
+          backgroundColor: const Color(0xFF1A1A1A),
+          title: const Text(
+            'Add Faculty',
+            style: TextStyle(color: Colors.white),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -340,7 +407,11 @@ class _HODDashboardState extends State<HODDashboard> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Add Student'),
+          backgroundColor: const Color(0xFF1A1A1A),
+          title: const Text(
+            'Add Student',
+            style: TextStyle(color: Colors.white),
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -454,8 +525,15 @@ class _HODDashboardState extends State<HODDashboard> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Faculty'),
-        content: const Text('Are you sure you want to delete this faculty?'),
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: const Text(
+          'Delete Faculty',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Are you sure you want to delete this faculty?',
+          style: TextStyle(color: Colors.white70),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -495,8 +573,15 @@ class _HODDashboardState extends State<HODDashboard> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Student'),
-        content: const Text('Are you sure you want to delete this student?'),
+        backgroundColor: const Color(0xFF1A1A1A),
+        title: const Text(
+          'Delete Student',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: const Text(
+          'Are you sure you want to delete this student?',
+          style: TextStyle(color: Colors.white70),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
