@@ -1,8 +1,80 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:fatt/services/notification_service.dart';
+import 'dart:convert';
+import 'dart:async';
 
 class AttendanceService {
+  static final AttendanceService _instance = AttendanceService._internal();
+  
+  factory AttendanceService() {
+    return _instance;
+  }
+  
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  static const String _offlineAttendanceKey = 'offline_attendance';
+  bool _isListening = false;
+
+  AttendanceService._internal() {
+    _initNetworkListener();
+  }
+
+  void _initNetworkListener() {
+    if (_isListening) return;
+    _isListening = true;
+    Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> results) {
+      if (!results.contains(ConnectivityResult.none)) {
+        syncOfflineAttendance();
+      }
+    });
+  }
+
+  Future<void> syncOfflineAttendance() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final offlineData = prefs.getStringList(_offlineAttendanceKey) ?? [];
+      
+      if (offlineData.isEmpty) return;
+
+      print('[DEBUG] Syncing ${offlineData.length} offline attendance records...');
+      
+      List<String> failedSyncs = [];
+      
+      for (String jsonStr in offlineData) {
+        try {
+          final data = jsonDecode(jsonStr);
+          await _firestore.collection('attendance').add({
+            'facultyEmail': data['facultyEmail'],
+            'facultyName': data['facultyName'],
+            'subject': data['subject'],
+            'timeSlot': data['timeSlot'],
+            'date': data['date'],
+            'timestamp': FieldValue.serverTimestamp(),
+            'students': data['students'],
+          });
+        } catch (e) {
+          failedSyncs.add(jsonStr);
+        }
+      }
+
+      await prefs.setStringList(_offlineAttendanceKey, failedSyncs);
+      print('[DEBUG] Offline sync complete. Remaining queue: ${failedSyncs.length}');
+      
+      if (failedSyncs.length < offlineData.length) {
+        final syncedCount = offlineData.length - failedSyncs.length;
+        final NotificationService _notificationService = NotificationService();
+        await _notificationService.sendNotification(
+          title: '✅ Attendance is submitted',
+          body: '$syncedCount offline attendance record(s) have been successfully submitted to Firebase now that the network is back.',
+          payload: 'attendance_synced',
+        );
+      }
+    } catch (e) {
+      print('[ERROR] Error syncing offline attendance: $e');
+    }
+  }
 
   // Take attendance for a class
   Future<String> createAttendanceSession(
@@ -12,10 +84,32 @@ class AttendanceService {
     List<Map<String, dynamic>> studentAttendance,
     String timeSlot, // Add time slot parameter
   ) async {
+    final now = DateTime.now();
+    final dateStr = DateFormat('yyyy-MM-dd').format(now);
+    
+    final connectivityResult = await Connectivity().checkConnectivity();
+    if (connectivityResult.contains(ConnectivityResult.none)) {
+      // Save locally
+      print('[DEBUG] No network. Saving attendance locally...');
+      final prefs = await SharedPreferences.getInstance();
+      final offlineData = prefs.getStringList(_offlineAttendanceKey) ?? [];
+      
+      final localData = {
+        'facultyEmail': facultyEmail,
+        'facultyName': facultyName,
+        'subject': subject,
+        'timeSlot': timeSlot,
+        'date': dateStr,
+        'students': studentAttendance,
+      };
+      
+      offlineData.add(jsonEncode(localData));
+      await prefs.setStringList(_offlineAttendanceKey, offlineData);
+      return 'local_${DateTime.now().millisecondsSinceEpoch}';
+    }
+
     try {
       print('[DEBUG] Creating attendance session...');
-      final now = DateTime.now();
-      final dateStr = DateFormat('yyyy-MM-dd').format(now);
       final docRef = await _firestore.collection('attendance').add({
         'facultyEmail': facultyEmail,
         'facultyName': facultyName,

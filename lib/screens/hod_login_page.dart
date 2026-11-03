@@ -68,7 +68,7 @@ class _HODLoginPageState extends State<HODLoginPage> {
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-        title: const Text('HOD Login'),
+        title: const Text('Admin Login'),
         backgroundColor: _bg,
         foregroundColor: Colors.white,
         elevation: 0,

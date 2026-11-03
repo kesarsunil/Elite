@@ -3,6 +3,8 @@ import 'take_attendance_page.dart';
 import 'attendance_history_page.dart';
 import 'faculty_queries_page.dart';
 import 'faculty_leave_requests_page.dart';
+import 'hod_credit_claims_tab.dart';
+import 'hod_placements_tab.dart';
 
 class FacultyPage extends StatelessWidget {
   final Map<String, dynamic> userData;
@@ -166,6 +168,56 @@ class FacultyPage extends StatelessWidget {
                 );
               },
             ),
+            if (userData['email'] == '99230041021@edu.ac.in') ...[
+              const SizedBox(height: 12),
+              _buildFeatureCard(
+                context,
+                'Credit Claims Approvals',
+                Icons.verified_rounded,
+                const Color(0xFFF59E0B),
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => Scaffold(
+                        appBar: AppBar(
+                          title: const Text('Credit Claims Approvals'),
+                          backgroundColor: _bg,
+                          foregroundColor: Colors.white,
+                        ),
+                        backgroundColor: _bg,
+                        body: const HODCreditClaimsTab(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+            if (userData['email'] == '99230041022@edu.ac.in') ...[
+              const SizedBox(height: 12),
+              _buildFeatureCard(
+                context,
+                'Placement Hub (Add Jobs)',
+                Icons.work_rounded,
+                const Color(0xFFEAB308),
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => Scaffold(
+                        appBar: AppBar(
+                          title: const Text('Placement Hub'),
+                          backgroundColor: _bg,
+                          foregroundColor: Colors.white,
+                        ),
+                        backgroundColor: _bg,
+                        body: const HODPlacementsTab(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: 24),
           ],
         ),

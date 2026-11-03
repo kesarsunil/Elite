@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'hod_login_page.dart';
 import 'faculty_login_page.dart';
 import 'student_login_page.dart';
+import 'student_affairs_login_page.dart';
 import 'timetable_page.dart';
+import 'security_login_page.dart';
 
 class LoginSelectionPage extends StatefulWidget {
   const LoginSelectionPage({super.key});
@@ -24,7 +26,8 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
-      final next = (_currentPage + 1) % 3;
+      // Using 2 slides while Digital ID Card is hidden (change back to 3 to restore)
+      final next = (_currentPage + 1) % 2;
       _pageController.animateToPage(
         next,
         duration: const Duration(milliseconds: 600),
@@ -103,7 +106,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     const SizedBox(height: 52),
                     _buildRoleCard(
                       context,
-                      'Head of Department',
+                      'Admin Portal',
                       Icons.domain,
                       const Color(0xFF7C3AED),
                       () => Navigator.push(
@@ -137,6 +140,32 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    _buildRoleCard(
+                      context,
+                      'Student Affairs',
+                      Icons.admin_panel_settings_rounded,
+                      const Color(0xFFD97706),
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const StudentAffairsLoginPage(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _buildRoleCard(
+                      context,
+                      'Securities',
+                      Icons.security_rounded,
+                      const Color(0xFF0284C7),
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SecurityLoginPage(),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 32),
                     // Feature Carousel
                     SizedBox(
@@ -159,8 +188,10 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                             gradientStart: const Color(0xFF431407),
                             title: 'Leave Management',
                             subtitle:
-                                'Apply for medical leave or on-duty with instant HOD approval',
+                                'Apply for medical leave or on-duty with instant Admin approval',
                           ),
+                          // --- Digital ID Card (Hidden from screen as requested, uncomment to restore) ---
+                          /*
                           _buildSlide(
                             icon: Icons.badge_rounded,
                             color: const Color(0xFF7C3AED),
@@ -169,6 +200,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                             subtitle:
                                 'Carry your college identity digitally, always on your phone',
                           ),
+                          */
                         ],
                       ),
                     ),
@@ -176,7 +208,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
-                        3,
+                        2, // Change back to 3 when restoring Digital ID Card slide
                         (i) => AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           margin: const EdgeInsets.symmetric(horizontal: 4),

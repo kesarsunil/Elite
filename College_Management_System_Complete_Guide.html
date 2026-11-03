@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>College Attendance & Management System - Complete User & Technical Manual</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 15mm 18mm 15mm;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: #1e293b;
+    line-height: 1.55;
+    font-size: 11pt;
+    margin: 0;
+    padding: 0;
+  }
+  .header {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+    color: white;
+    padding: 24px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    margin: 0 0 8px 0;
+    font-size: 22pt;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin: 4px 0 0 0;
+    font-size: 11pt;
+    opacity: 0.9;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    font-size: 8.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-radius: 9999px;
+    margin-right: 6px;
+  }
+  .badge-purple { background: #ede9fe; color: #6d28d9; }
+  .badge-green { background: #dcfce7; color: #15803d; }
+  .badge-blue { background: #dbeafe; color: #1d4ed8; }
+  .badge-amber { background: #fef3c7; color: #b45309; }
+
+  h2 {
+    color: #1e1b4b;
+    font-size: 15pt;
+    border-bottom: 2px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-top: 26px;
+    margin-bottom: 12px;
+    page-break-after: avoid;
+  }
+  h3 {
+    color: #334155;
+    font-size: 12pt;
+    margin-top: 18px;
+    margin-bottom: 8px;
+    page-break-after: avoid;
+  }
+  p {
+    margin: 6px 0;
+  }
+  ul, ol {
+    margin: 6px 0 12px 20px;
+    padding: 0;
+  }
+  li {
+    margin-bottom: 4px;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 14px;
+    margin: 12px 0;
+    page-break-inside: avoid;
+  }
+  .card-highlight {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+  }
+  .card-warning {
+    background: #fffbeb;
+    border-left: 4px solid #f59e0b;
+  }
+  .card-info {
+    background: #eff6ff;
+    border-left: 4px solid #3b82f6;
+  }
+  .card-title {
+    font-weight: bold;
+    font-size: 11pt;
+    margin-bottom: 6px;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 10pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 9.5pt;
+    color: #c026d3;
+  }
+  pre {
+    background: #0f172a;
+    color: #f8fafc;
+    padding: 12px;
+    border-radius: 6px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 9pt;
+    overflow-x: auto;
+    page-break-inside: avoid;
+    line-height: 1.4;
+  }
+  .step-number {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    background: #4338ca;
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 22px;
+    font-size: 9pt;
+    font-weight: bold;
+    margin-right: 8px;
+  }
+  .page-break {
+    page-break-before: always;
+  }
+  .footer {
+    text-align: center;
+    font-size: 8.5pt;
+    color: #94a3b8;
+    margin-top: 30px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="badge badge-amber">Complete System Documentation</span>
+  <span class="badge badge-green">v1.0.0</span>
+  <h1>College Attendance & Management Portal</h1>
+  <p>End-to-End Instructions: App Download & Build, Roles & Workflows, Adding Users & Schedules, and PDF Handling.</p>
+</div>
+
+<h2>Table of Contents</h2>
+<ol>
+  <li><strong>Overview & System Architecture</strong></li>
+  <li><strong>How to Download & Build the App (APK / Windows / Web)</strong></li>
+  <li><strong>User Roles & Login Credentials</strong></li>
+  <li><strong>Who to Add & Step-by-Step Instructions</strong>
+    <ul>
+      <li>Adding Faculty Members</li>
+      <li>Adding Students</li>
+      <li>Assigning Class Schedules (Crucial for Attendance)</li>
+      <li>Posting Job Placements & Reviewing Claims</li>
+    </ul>
+  </li>
+  <li><strong>The Daily Work & Operations Workflow</strong>
+    <ul>
+      <li>Faculty Workflow: Taking Attendance & History</li>
+      <li>Student Workflow: Tracking, Queries & SOS Alerts</li>
+      <li>HOD Workflow: System Supervision</li>
+      <li>Student Affairs: Grievances & Disciplinary Cases</li>
+    </ul>
+  </li>
+  <li><strong>PDF Handling & Document Operations in the App</strong>
+    <ul>
+      <li>How Students Attach & Upload PDF Proof (Medical & On-Duty)</li>
+      <li>How Faculty Views & Downloads Attached PDFs</li>
+      <li>How to Add Custom Attendance PDF Export / Reports</li>
+    </ul>
+  </li>
+  <li><strong>Troubleshooting & Best Practices</strong></li>
+</ol>
+
+<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+
+<h2>1. Overview & System Architecture</h2>
+<p>
+  The <strong>College Attendance & Management Portal</strong> (<code>fatt</code>) is a cross-platform Flutter application powered by <strong>Google Cloud Firestore</strong> and <strong>Firebase Cloud Messaging (FCM)</strong>. It provides unified academic tracking, role-based security, automated notifications, emergency assistance, and document verification.
+</p>
+<div class="card card-info">
+  <div class="card-title">Supported User Roles</div>
+  <p>
+    <strong>1. HOD (Head of Department / Super Admin)</strong> &mdash; Full administrative authority to create faculty, register students, configure class schedules, publish jobs, and inspect credit claims.<br>
+    <strong>2. Faculty (Professors / Lecturers)</strong> &mdash; Record period-wise student attendance, edit within 24 hours, respond to student queries, and approve/reject leave applications with PDF proofs.<br>
+    <strong>3. Students</strong> &mdash; View period attendance breakdown, receive low-attendance warnings (&lt;75%), submit attendance queries, apply for Medical/OD leave, access Digital ID card, view timetable, and trigger SOS alerts.<br>
+    <strong>4. Student Affairs</strong> &mdash; Manage complaints, hostel/ragging/academic issues, and emergency alerts.
+  </p>
+</div>
+
+<h2>2. How to Download & Build the App</h2>
+<p>Follow these steps to compile and download the application as an Android APK, Windows executable, or Web portal:</p>
+
+<h3>A. How to Build & Download the Android APK (.apk)</h3>
+<ol>
+  <li>Open a terminal (PowerShell or Command Prompt) in the project root directory: <code>c:\Users\KESAR\Desktop\fatt</code></li>
+  <li>Ensure dependencies are installed:
+    <pre>flutter pub get</pre>
+  </li>
+  <li>Run the release build command:
+    <pre>flutter build apk --release</pre>
+  </li>
+  <li>Once complete, your installation APK is located at:
+    <pre>build\app\outputs\flutter-apk\app-release.apk</pre>
+  </li>
+  <li><strong>How to Install on Phone:</strong>
+    <ul>
+      <li>Connect phone via USB cable and copy <code>app-release.apk</code> to phone storage, OR upload it to Google Drive / WhatsApp to download directly on the phone.</li>
+      <li>Tap the APK file on your Android device and select <em>Install</em> (Allow install from unknown sources if prompted).</li>
+    </ul>
+  </li>
+</ol>
+
+<h3>B. How to Run Directly on Connected Devices</h3>
+<table>
+  <tr>
+    <th>Platform</th>
+    <th>Command</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><strong>Android Phone/Emulator</strong></td>
+    <td><code>flutter run -d android</code></td>
+    <td>Deploys and tests live on your connected smartphone or Android emulator.</td>
+  </tr>
+  <tr>
+    <td><strong>Windows Desktop</strong></td>
+    <td><code>flutter run -d windows</code></td>
+    <td>Runs as a native high-performance Windows desktop application.</td>
+  </tr>
+  <tr>
+    <td><strong>Web Browser (Chrome)</strong></td>
+    <td><code>flutter run -d chrome</code></td>
+    <td>Runs in Google Chrome as an interactive web portal.</td>
+  </tr>
+</table>
+
+<div class="page-break"></div>
+
+<h2>3. User Roles & Login Credentials</h2>
+
+<p>The system uses role-specific authentication screens. Below are the default credentials and access hierarchy:</p>
+
+<table>
+  <tr>
+    <th>Role</th>
+    <th>Login Identifier</th>
+    <th>Password</th>
+    <th>Created By</th>
+  </tr>
+  <tr>
+    <td><strong>HOD (Admin)</strong></td>
+    <td><code>99230041026@gmail.com</code></td>
+    <td><code>123456</code></td>
+    <td>Built-in Master Administrator</td>
+  </tr>
+  <tr>
+    <td><strong>Faculty</strong></td>
+    <td>Assigned Faculty Email (e.g., <code>prof.smith@college.edu</code>)</td>
+    <td>Assigned Password</td>
+    <td>Created by HOD via Admin Portal</td>
+  </tr>
+  <tr>
+    <td><strong>Student</strong></td>
+    <td>Assigned Student Email (e.g., <code>john@student.edu</code>)</td>
+    <td>Assigned Password</td>
+    <td>Created by HOD via Admin Portal</td>
+  </tr>
+  <tr>
+    <td><strong>Student Affairs</strong></td>
+    <td><code>studentaffairs@college.edu</code></td>
+    <td>Assigned Password</td>
+    <td>Configured in <code>student_affairs_login_page.dart</code></td>
+  </tr>
+</table>
+
+<h2>4. Who to Add & Step-by-Step Instructions</h2>
+<p>All members of the college ecosystem must be initialized by the HOD through the <strong>Admin Portal</strong>:</p>
+
+<div class="card">
+  <div class="card-title"><span class="step-number">1</span> Adding Faculty Members</div>
+  <ol>
+    <li>Log in as <strong>Head of Department</strong> (Email: <code>99230041026@gmail.com</code>, Password: <code>123456</code>).</li>
+    <li>Select the <strong>Faculty</strong> tab on the bottom navigation bar.</li>
+    <li>Click the purple <strong>"Add Faculty"</strong> button at the top.</li>
+    <li>Fill in:
+      <ul>
+        <li><strong>Faculty Name:</strong> (e.g., <em>Dr. Alan Turing</em>)</li>
+        <li><strong>Email:</strong> (e.g., <em>alan@college.edu</em>)</li>
+        <li><strong>Password:</strong> (e.g., <em>alan123</em>)</li>
+      </ul>
+    </li>
+    <li>Click <strong>"Add"</strong>. The faculty member can immediately log in from the main screen under "Faculty".</li>
+  </ol>
+</div>
+
+<div class="card">
+  <div class="card-title"><span class="step-number">2</span> Adding Students</div>
+  <ol>
+    <li>Log in as <strong>HOD</strong>.</li>
+    <li>Select the <strong>Students</strong> tab on the bottom navigation bar.</li>
+    <li>Click the purple <strong>"Add Student"</strong> button.</li>
+    <li>Fill in:
+      <ul>
+        <li><strong>Student Name:</strong> (e.g., <em>Sarah Connor</em>)</li>
+        <li><strong>Email:</strong> (e.g., <em>sarah@student.edu</em>)</li>
+        <li><strong>Password:</strong> (e.g., <em>student123</em>)</li>
+      </ul>
+    </li>
+    <li>Click <strong>"Add"</strong>. The student record is saved in Firestore and will appear in all faculty attendance rosters.</li>
+  </ol>
+</div>
+
+<div class="card card-warning">
+  <div class="card-title"><span class="step-number">3</span> Assigning Class Schedules to Faculty (CRITICAL STEP)</div>
+  <p><strong>Note:</strong> Faculty members cannot take attendance until the HOD assigns them class schedules for that day!</p>
+  <ol>
+    <li>In HOD Dashboard &rarr; <strong>Faculty Tab</strong>, locate the specific faculty member.</li>
+    <li>Click the <strong>Schedule Icon (🕐)</strong> on that faculty's card.</li>
+    <li>Click <strong>"Add Schedule"</strong> and configure:
+      <ul>
+        <li><strong>Class / Subject Name:</strong> (e.g., <em>Data Structures</em>, <em>Operating Systems</em>)</li>
+        <li><strong>Day of Week:</strong> Select day (<em>Monday through Saturday</em>)</li>
+        <li><strong>Start Time & End Time:</strong> (e.g., <em>09:00 AM - 09:50 AM</em>)</li>
+      </ul>
+    </li>
+    <li>Save. When that faculty logs in on that day of the week, the class slot will automatically appear in their "Take Attendance" dropdown!</li>
+  </ol>
+</div>
+
+<div class="card">
+  <div class="card-title"><span class="step-number">4</span> Adding Job Postings / Placements</div>
+  <ol>
+    <li>In HOD Dashboard &rarr; Click <strong>Placements</strong> tab.</li>
+    <li>Click <strong>"Add Job Posting"</strong>.</li>
+    <li>Enter: <strong>Job Title</strong>, <strong>Company Name</strong>, and <strong>Description / Eligibility</strong>.</li>
+    <li>Click <strong>Save</strong>. All students will immediately see this listing inside their "Placement Hub".</li>
+  </ol>
+</div>
+
+<div class="page-break"></div>
+
+<h2>5. The Daily Work & Operations Workflow</h2>
+
+<h3>A. Faculty Daily Workflow</h3>
+<ol>
+  <li><strong>Login:</strong> Select "Faculty" on home screen &rarr; enter assigned email and password.</li>
+  <li><strong>Taking Attendance:</strong>
+    <ul>
+      <li>Tap <strong>"Take Attendance"</strong>. The system automatically fetches today's scheduled classes.</li>
+      <li>Select the Subject & Time Slot from the dropdown.</li>
+      <li>The roster of all registered students is displayed with toggles (Present &check; / Absent &cross;).</li>
+      <li>Mark absences, review counts, and tap <strong>"Submit Attendance"</strong>.</li>
+      <li>Firestore immediately calculates real-time attendance percentages and notifies absent students.</li>
+    </ul>
+  </li>
+  <li><strong>Attendance History & Editing:</strong>
+    <ul>
+      <li>Tap <strong>"Attendance History"</strong> to view past sessions.</li>
+      <li>Records within <strong>24 hours</strong> can be edited if a correction is needed.</li>
+    </ul>
+  </li>
+  <li><strong>Student Queries:</strong>
+    <ul>
+      <li>Tap <strong>"Student Queries"</strong> to view student inquiries regarding discrepancies.</li>
+      <li>Review details and tap <strong>"Mark as Resolved"</strong> once addressed.</li>
+    </ul>
+  </li>
+  <li><strong>Leave Requests & PDF Verification:</strong>
+    <ul>
+      <li>Tap <strong>"Leave Requests"</strong> to review student Medical Leave or On-Duty applications.</li>
+      <li>Tap <strong>"View PDF"</strong> to inspect attached medical certificates or approval letters.</li>
+      <li>Click <strong>"Approve"</strong> (automatically adjusts attendance record) or <strong>"Reject"</strong>.</li>
+    </ul>
+  </li>
+</ol>
+
+<h3>B. Student Daily Workflow</h3>
+<ol>
+  <li><strong>My Attendance:</strong> View subject-wise percentages. Color-coded green (&ge;75%) or red (&lt;75%).</li>
+  <li><strong>Attendance Query:</strong> If wrongly marked absent, select the faculty, type an explanation, and submit.</li>
+  <li><strong>Applying for Medical / OD Leave:</strong>
+    <ul>
+      <li>Tap <strong>"Apply Medical Leave"</strong> or <strong>"Apply On Duty"</strong>.</li>
+      <li>Select the specific missed lecture periods.</li>
+      <li>Provide reason and tap <strong>"Upload PDF Proof"</strong> to attach evidence.</li>
+      <li>Submit for faculty verification.</li>
+    </ul>
+  </li>
+  <li><strong>Leave Status:</strong> Track real-time status (<em>Pending &bull; Approved &bull; Rejected</em>).</li>
+  <li><strong>Digital ID Card:</strong> View dynamic student identity card with avatar and profile information.</li>
+  <li><strong>SOS Emergency Alert:</strong> Shaking the phone 3 times triggers an immediate emergency alarm to Student Affairs with student name and timestamp.</li>
+</ol>
+
+<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+
+<h2>6. PDF Handling & Document Operations in the App</h2>
+
+<h3>A. How Students Attach and Upload PDF Proof</h3>
+<p>Inside <code>lib/screens/apply_leave_page.dart</code>:</p>
+<ol>
+  <li>The student taps <strong>"Choose PDF File"</strong> under the Proof Document section.</li>
+  <li>The app invokes <code>FilePicker.pickFiles(allowedExtensions: ['pdf'])</code>, allowing the student to browse local files or phone storage.</li>
+  <li>Once chosen, the filename is bound to the application payload and saved into Firestore under the <code>proofUrl</code> attribute.</li>
+</ol>
+
+<h3>B. How Faculty Views & Downloads Attached PDFs</h3>
+<p>Inside <code>lib/screens/faculty_leave_requests_page.dart</code>:</p>
+<ol>
+  <li>When a leave request has an attached file, a <strong>"Proof Document Attached"</strong> badge appears with a <strong>"View PDF"</strong> button.</li>
+  <li>Tapping <strong>"View PDF"</strong> executes:
+    <pre>await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);</pre>
+  </li>
+  <li>The Android / Windows OS automatically opens the PDF in the device's default PDF viewer (Adobe Acrobat, Google Drive PDF Viewer, or Chrome) where the faculty member can download, print, or review it.</li>
+</ol>
+
+<h3>C. How to Generate Attendance PDF Reports (Export Feature)</h3>
+<p>To generate and export attendance reports directly as downloadable PDF files from the app, add the standard Flutter PDF packages to <code>pubspec.yaml</code>:</p>
+<pre>
+dependencies:
+  pdf: ^3.10.8
+  printing: ^5.13.1
+</pre>
+<p>Sample implementation to download and print attendance as PDF:</p>
+<pre>
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+Future&lt;void&gt; downloadAttendancePDF(String className, List&lt;Map&gt; students) async {
+  final pdf = pw.Document();
+  pdf.addPage(
+    pw.Page(
+      build: (pw.Context context) => pw.Column(
+        children: [
+          pw.Header(level: 0, text: 'Attendance Report - ' + className),
+          pw.Table.fromTextArray(
+            headers: ['Roll/Email', 'Name', 'Status'],
+            data: students.map((s) => [s['email'], s['name'], s['present'] ? 'P' : 'A']).toList(),
+          ),
+        ],
+      ),
+    ),
+  );
+  await Printing.layoutPdf(onLayout: (format) async => pdf.save());
+}
+</pre>
+
+<div class="page-break"></div>
+
+<h2>7. Troubleshooting & Frequently Asked Questions</h2>
+
+<div class="card card-warning">
+  <div class="card-title">Q1: "No Schedule Available" when Faculty opens Take Attendance?</div>
+  <p><strong>Fix:</strong> Schedules are strictly day-filtered. The HOD must go to <em>HOD Dashboard &rarr; Faculty Tab &rarr; Schedule Icon (🕐)</em> and add classes for TODAY's day of week (e.g., if today is Monday, a Monday class must exist).</p>
+</div>
+
+<div class="card card-warning">
+  <div class="card-title">Q2: Student cannot see any faculty in attendance query dropdown?</div>
+  <p><strong>Fix:</strong> The HOD must first add faculty accounts in the Admin Portal under the Faculty tab.</p>
+</div>
+
+<div class="card card-warning">
+  <div class="card-title">Q3: How to reset passwords or delete wrong accounts?</div>
+  <p><strong>Fix:</strong> In the HOD Dashboard, each faculty and student card has a trash icon button. Tapping it removes the account from Firestore immediately.</p>
+</div>
+
+<div class="card card-highlight">
+  <div class="card-title">Summary of Commands Cheat Sheet</div>
+  <pre>
+# 1. Download/Install dependencies
+flutter pub get
+
+# 2. Build Release APK for phone installation
+flutter build apk --release
+
+# 3. Run directly on connected Android device
+flutter run -d android
+
+# 4. Run on Windows Desktop
+flutter run -d windows
+  </pre>
+</div>
+
+<div class="footer">
+  College Attendance & Management Portal &bull; Generated Documentation & Technical Manual &bull; Confidential &bull; 2026
+</div>
+
+</body>
+</html>

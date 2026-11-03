@@ -122,26 +122,33 @@ class _ApplyLeavePageState extends State<ApplyLeavePage> {
 
   Future<void> _pickPDFFile() async {
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
+      final files = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
-        allowMultiple: false,
       );
 
-      if (result != null && result.files.isNotEmpty) {
+      if (files.isNotEmpty) {
+        final file = files.first;
+
+        if (!mounted) return;
+
         setState(() {
-          _selectedFileName = result.files.first.name;
-          _proofController.text = result.files.first.name;
+          _selectedFileName = file.name;
+          _proofController.text = file.name;
         });
+
+        if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('PDF selected: ${result.files.first.name}'),
+            content: Text('PDF selected: ${file.name}'),
             backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error picking file: $e'),

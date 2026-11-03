@@ -139,4 +139,91 @@ class AuthService {
       rethrow;
     }
   }
+
+  // Login Security
+  Future<Map<String, dynamic>?> loginSecurity(
+    String email,
+    String password,
+  ) async {
+    try {
+      final trimmedEmail = email.trim();
+      final lowerEmail = trimmedEmail.toLowerCase();
+
+      // Check lowercase email match first
+      var querySnapshot = await _firestore
+          .collection('securities')
+          .where('email', isEqualTo: lowerEmail)
+          .where('password', isEqualTo: password)
+          .get();
+
+      // Fallback for case-sensitive matches
+      if (querySnapshot.docs.isEmpty && lowerEmail != trimmedEmail) {
+        querySnapshot = await _firestore
+            .collection('securities')
+            .where('email', isEqualTo: trimmedEmail)
+            .where('password', isEqualTo: password)
+            .get();
+      }
+
+      if (querySnapshot.docs.isNotEmpty) {
+        return {
+          'id': querySnapshot.docs.first.id,
+          ...querySnapshot.docs.first.data(),
+        };
+      }
+      return null;
+    } catch (e) {
+      print('Error logging in security: $e');
+      return null;
+    }
+  }
+
+  // Add Security
+  Future<void> addSecurity(
+    String name,
+    String email,
+    String password, {
+    String phone = '',
+    String gate = 'Main Gate',
+  }) async {
+    try {
+      print('[DEBUG] Adding security to Firestore: $name ($email)');
+      await _firestore.collection('securities').add({
+        'name': name.trim(),
+        'email': email.trim().toLowerCase(),
+        'password': password,
+        'phone': phone.trim(),
+        'gate': gate.trim().isEmpty ? 'Main Gate' : gate.trim(),
+        'role': 'security',
+        'status': 'active',
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+      print('[DEBUG] Security added successfully to Firestore!');
+    } catch (e) {
+      print('[ERROR] Error adding security to Firestore: $e');
+      rethrow;
+    }
+  }
+
+  // Get all Securities
+  Stream<List<Map<String, dynamic>>> getAllSecurities() {
+    return _firestore
+        .collection('securities')
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => {'id': doc.id, ...doc.data()})
+              .toList(),
+        );
+  }
+
+  // Delete Security
+  Future<void> deleteSecurity(String id) async {
+    try {
+      await _firestore.collection('securities').doc(id).delete();
+    } catch (e) {
+      print('Error deleting security: $e');
+      rethrow;
+    }
+  }
 }

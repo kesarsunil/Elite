@@ -3,6 +3,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/login_selection_page.dart';
 import 'services/notification_service.dart';
+import 'widgets/ai_assistant_bot.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +35,14 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
+      navigatorKey: navigatorKey,
+      builder: (context, child) {
+        return Scaffold(
+          body: child,
+          floatingActionButton: const AiAssistantFab(),
+          floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+        );
+      },
       home: const LoginSelectionPage(),
       // Add navigation observer for better error handling
       navigatorObservers: [],

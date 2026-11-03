@@ -27,8 +27,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
   Map<String, bool> _attendance = {};
   bool _isLoading = true;
   bool _isSaving = false;
-  String? _selectedTimeSlot;
-  List<String> _timeSlots = [];
+  int? _selectedScheduleIndex;
   List<Map<String, dynamic>> _todaySchedules = [];
 
   @override
@@ -59,9 +58,8 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
 
       setState(() {
         _todaySchedules = allSchedules;
-        _timeSlots = allSchedules.map((s) => s['timeSlot'] as String).toList();
-        if (_timeSlots.isNotEmpty) {
-          _selectedTimeSlot = _timeSlots[0];
+        if (_todaySchedules.isNotEmpty) {
+          _selectedScheduleIndex = 0;
         }
       });
     } catch (e) {
@@ -89,10 +87,10 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
   }
 
   Future<void> _saveAttendance() async {
-    if (_selectedTimeSlot == null) {
+    if (_selectedScheduleIndex == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select a class time slot'),
+          content: Text('Please select a class schedule'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -113,58 +111,76 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
         });
       }
 
+      final selectedSchedule = _todaySchedules[_selectedScheduleIndex!];
+      final actualTimeSlot = selectedSchedule['timeSlot'] as String;
+      final className = selectedSchedule['className'] ?? widget.facultyData['name'];
+
       // Use faculty name as subject (no separate subject field)
-      await _attendanceService.createAttendanceSession(
+      final sessionId = await _attendanceService.createAttendanceSession(
         widget.facultyData['email'],
         widget.facultyData['name'],
         widget.facultyData['name'], // Use faculty name as subject
         studentAttendance,
-        _selectedTimeSlot!,
+        actualTimeSlot,
       );
 
-      // Get class name from selected schedule
-      final selectedSchedule = _todaySchedules.firstWhere(
-        (s) => s['timeSlot'] == _selectedTimeSlot,
-        orElse: () => {'className': widget.facultyData['name']},
-      );
-      final className =
-          selectedSchedule['className'] ?? widget.facultyData['name'];
+      final isOffline = sessionId.startsWith('local_');
 
-      // ⚡ Send FCM push notifications (works even when phone is asleep)
-      print(
-        '🔔 Sending FCM push notifications to ${studentAttendance.length} students...',
-      );
+      if (!isOffline) {
+        try {
+          // ⚡ Send FCM push notifications (works even when phone is asleep)
+          print(
+            '🔔 Sending FCM push notifications to ${studentAttendance.length} students...',
+          );
 
-      await _fcmService.sendBulkNotifications(
-        students: studentAttendance,
-        facultyName: widget.facultyData['name'],
-        className: className,
-        timeSlot: _selectedTimeSlot!,
-      );
+          await _fcmService.sendBulkNotifications(
+            students: studentAttendance,
+            facultyName: widget.facultyData['name'],
+            className: className,
+            timeSlot: actualTimeSlot,
+          );
 
-      // Create notification documents in Firestore (backup method)
-      await _tokenService.createAttendanceNotifications(
-        students: studentAttendance,
-        facultyName: widget.facultyData['name'],
-        className: className,
-        timeSlot: _selectedTimeSlot!,
-      );
+          // Create notification documents in Firestore (backup method)
+          await _tokenService.createAttendanceNotifications(
+            students: studentAttendance,
+            facultyName: widget.facultyData['name'],
+            className: className,
+            timeSlot: actualTimeSlot,
+          );
+        } catch (e) {
+          print('Error sending live notifications: $e');
+        }
+      }
 
       // Show a single confirmation notification to the faculty
       final presentCount =
           studentAttendance.where((s) => s['present'] == true).length;
+          
+      final titleMsg = isOffline ? '💾 Saved Offline' : '✅ Attendance Submitted';
+      final bodyMsg = isOffline 
+          ? 'Will sync when network returns.\n$className · $presentCount/${studentAttendance.length} present' 
+          : '$className · $presentCount/${studentAttendance.length} present\nTime: $actualTimeSlot';
+
       await _notificationService.sendNotification(
-        title: '✅ Attendance Submitted',
-        body:
-            '$className · $presentCount/${studentAttendance.length} present\nTime: ${_selectedTimeSlot!}',
+        title: titleMsg,
+        body: bodyMsg,
         payload: 'attendance_submitted',
       );
-      print('✅ Attendance saved and faculty notified!');
+      print(isOffline ? '💾 Attendance saved offline' : '✅ Attendance saved and faculty notified!');
 
       if (mounted) {
+        if (isOffline) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No Network! Attendance saved offline and will sync automatically.'),
+              backgroundColor: Colors.orange,
+              duration: Duration(seconds: 4),
+            ),
+          );
+        }
         Navigator.pop(context, {
           'className': className,
-          'timeSlot': _selectedTimeSlot,
+          'timeSlot': actualTimeSlot,
         });
       }
     } catch (e) {
@@ -246,11 +262,11 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: Colors.green),
                         ),
-                        child: _timeSlots.isEmpty
+                        child: _todaySchedules.isEmpty
                             ? const Padding(
                                 padding: EdgeInsets.all(12),
                                 child: Text(
-                                  'No classes scheduled for today. Contact HOD to add schedule.',
+                                  'No classes scheduled. Contact Admin to add schedule.',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: Colors.orange,
@@ -275,13 +291,15 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
-                                    child: DropdownButton<String>(
-                                      value: _selectedTimeSlot,
+                                    child: DropdownButton<int>(
+                                      value: _selectedScheduleIndex,
                                       isExpanded: true,
                                       underline: Container(),
-                                      items: _todaySchedules.map((schedule) {
-                                        return DropdownMenuItem<String>(
-                                          value: schedule['timeSlot'],
+                                      items: _todaySchedules.asMap().entries.map((entry) {
+                                        int index = entry.key;
+                                        var schedule = entry.value;
+                                        return DropdownMenuItem<int>(
+                                          value: index,
                                           child: Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
@@ -305,10 +323,10 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                                           ),
                                         );
                                       }).toList(),
-                                      onChanged: (String? newValue) {
+                                      onChanged: (int? newValue) {
                                         if (newValue != null) {
                                           setState(() {
-                                            _selectedTimeSlot = newValue;
+                                            _selectedScheduleIndex = newValue;
                                           });
                                         }
                                       },
@@ -397,7 +415,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton.icon(
-                      onPressed: (_isSaving || _timeSlots.isEmpty)
+                      onPressed: (_isSaving || _todaySchedules.isEmpty)
                           ? null
                           : _saveAttendance,
                       icon: _isSaving
@@ -413,7 +431,7 @@ class _TakeAttendancePageState extends State<TakeAttendancePage> {
                       label: Text(
                         _isSaving
                             ? 'Saving...'
-                            : (_timeSlots.isEmpty
+                            : (_todaySchedules.isEmpty
                                   ? 'No Schedule Available'
                                   : 'Save Attendance'),
                         style: const TextStyle(fontSize: 18),

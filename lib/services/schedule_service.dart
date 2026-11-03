@@ -103,9 +103,7 @@ class ScheduleService {
   Future<List<Map<String, dynamic>>> getAllSchedules() async {
     try {
       final snapshot = await _firestore.collection('schedules').get();
-      return snapshot.docs
-          .map((doc) => {'id': doc.id, ...doc.data()})
-          .toList();
+      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
     } catch (e) {
       return [];
     }

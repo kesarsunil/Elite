@@ -4,10 +4,17 @@ import 'submit_query_page.dart';
 import 'apply_leave_page.dart';
 import 'student_leave_status_page.dart';
 import 'timetable_page.dart';
+// ignore: unused_import
 import 'digital_id_card_page.dart';
+import 'student_schedule_page.dart';
+import 'student_affairs_category_page.dart';
 import '../services/attendance_service.dart';
 import '../services/notification_service.dart';
 import '../services/token_service.dart';
+import 'student_jobs_page.dart';
+import 'student_credit_claims_page.dart';
+import 'package:shake/shake.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:async';
 
 class StudentPage extends StatefulWidget {
@@ -24,6 +31,9 @@ class _StudentPageState extends State<StudentPage> {
   final NotificationService _notificationService = NotificationService();
   final TokenService _tokenService = TokenService();
   StreamSubscription? _notificationListener;
+  ShakeDetector? _shakeDetector;
+  int _shakeCount = 0;
+  DateTime? _lastShakeTime;
 
   static const _accent = Color(0xFFB45309);
   static const _bg = Color(0xFF0A0A0A);
@@ -34,10 +44,66 @@ class _StudentPageState extends State<StudentPage> {
     super.initState();
     _checkAndSendNotifications();
     _listenForPendingNotifications();
+    _initShakeDetector();
+  }
+
+  void _initShakeDetector() {
+    _shakeDetector = ShakeDetector.autoStart(
+      onPhoneShake: (event) {
+        _handlePhoneShake();
+      },
+    );
+  }
+
+  Future<void> _handlePhoneShake() async {
+    final now = DateTime.now();
+    if (_lastShakeTime == null || now.difference(_lastShakeTime!).inSeconds > 3) {
+      _shakeCount = 1;
+    } else {
+      _shakeCount++;
+    }
+    _lastShakeTime = now;
+
+    if (_shakeCount >= 3) {
+      _shakeCount = 0; // Reset
+      
+      // Send SOS to Firebase as a high-priority complaint
+      await FirebaseFirestore.instance.collection('student_affairs_complaints').add({
+        'studentEmail': widget.userData['email'],
+        'studentName': widget.userData['name'] ?? 'Unknown Student',
+        'category': 'SOS EMERGENCY',
+        'subject': 'SOS Alert triggered by shaking phone!',
+        'description': 'Student has triggered an SOS alert. Immediate attention required.',
+        'timestamp': FieldValue.serverTimestamp(),
+        'status': 'Pending',
+      });
+
+      // Notify Student Affairs
+      await FirebaseFirestore.instance.collection('pendingNotifications').add({
+        'targetRole': 'student_affairs',
+        'studentEmail': widget.userData['email'],
+        'title': '🚨 SOS EMERGENCY!',
+        'body': '${widget.userData['name'] ?? 'A student'} needs immediate help!',
+        'status': 'pending',
+        'type': 'sos',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('🚨 SOS Emergency Alert Sent!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+    }
   }
 
   @override
   void dispose() {
+    _shakeDetector?.stopListening();
     _notificationListener?.cancel();
     super.dispose();
   }
@@ -139,8 +205,10 @@ class _StudentPageState extends State<StudentPage> {
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.red.shade700,
                       borderRadius: BorderRadius.circular(4),
@@ -315,6 +383,8 @@ class _StudentPageState extends State<StudentPage> {
               },
             ),
             const SizedBox(height: 12),
+            // --- Digital ID Card (Hidden from screen as requested, uncomment to restore) ---
+            /*
             _buildFeatureCard(
               context,
               'Digital ID Card',
@@ -330,7 +400,73 @@ class _StudentPageState extends State<StudentPage> {
                 );
               },
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            */
+            _buildFeatureCard(
+              context,
+              'Class Schedule',
+              Icons.schedule_rounded,
+              const Color(0xFF0EA5E9),
+              () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const StudentSchedulePage(),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildFeatureCard(
+              context,
+              'Student Affairs Complaint',
+              Icons.support_agent_rounded,
+              const Color(0xFFD97706),
+              () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => StudentAffairsCategoryPage(
+                      studentData: widget.userData,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildFeatureCard(
+              context,
+              'Placement Hub',
+              Icons.work_rounded,
+              const Color(0xFF10B981),
+              () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => StudentJobsPage(
+                      studentData: widget.userData,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildFeatureCard(
+              context,
+              'Credit Claims Request',
+              Icons.assignment_turned_in_rounded,
+              const Color(0xFFF43F5E),
+              () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => StudentCreditClaimsPage(
+                      studentData: widget.userData,
+                    ),
+                  ),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -364,9 +500,9 @@ class _StudentPageState extends State<StudentPage> {
           _buildInfoRow(
             'Joined',
             widget.userData['createdAt'] != null
-                ? DateTime.parse(widget.userData['createdAt'])
-                    .toString()
-                    .substring(0, 16)
+                ? DateTime.parse(
+                    widget.userData['createdAt'],
+                  ).toString().substring(0, 16)
                 : 'N/A',
           ),
         ],
