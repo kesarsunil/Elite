@@ -27,7 +27,8 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 3), (_) {
       // Using 2 slides while Digital ID Card is hidden (change back to 3 to restore)
-      final next = (_currentPage + 1) % 2;
+      final next = (_currentPage + 1) % 4;
+      if (!_pageController.hasClients) return;
       _pageController.animateToPage(
         next,
         duration: const Duration(milliseconds: 600),
@@ -190,6 +191,22 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                             subtitle:
                                 'Apply for medical leave or on-duty with instant Admin approval',
                           ),
+                          _buildSlide(
+                            icon: Icons.emergency_rounded,
+                            color: const Color(0xFFEF4444),
+                            gradientStart: const Color(0xFF450A0A),
+                            title: 'SOS Emergency Alert',
+                            subtitle:
+                                'Triple-shake phone triggers instant SOS emergency alert to Campus Security & Student Affairs',
+                          ),
+                          _buildSlide(
+                            icon: Icons.shield_rounded,
+                            color: const Color(0xFF0284C7),
+                            gradientStart: const Color(0xFF082F49),
+                            title: 'Anti-Ragging & Security',
+                            subtitle:
+                                'Report ragging incidents & complaints directly to Campus Securities for immediate action',
+                          ),
                           // --- Digital ID Card (Hidden from screen as requested, uncomment to restore) ---
                           /*
                           _buildSlide(
@@ -208,7 +225,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: List.generate(
-                        2, // Change back to 3 when restoring Digital ID Card slide
+                        4, // 4 slides: Smart Attendance, Leave Management, SOS Alert, Security & Anti-Ragging
                         (i) => AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
                           margin: const EdgeInsets.symmetric(horizontal: 4),

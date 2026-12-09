@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:convert';
 import 'dart:io';
+import '../services/location_service.dart';
 
 class StudentAffairsComplaintPage extends StatefulWidget {
   final Map<String, dynamic> studentData;
@@ -66,6 +67,12 @@ class _StudentAffairsComplaintPageState
       });
 
       try {
+        final location = await LocationService().getCurrentLocation();
+        final lat = location?.latitude;
+        final lng = location?.longitude;
+        final mapsUrl = location?.mapsUrl;
+        final locDesc = location?.addressDescription;
+
         await _firestore.collection('student_affairs_complaints').add({
           'studentEmail': widget.studentData['email'],
           'studentName': widget.studentData['name'] ?? 'Student',
@@ -73,6 +80,12 @@ class _StudentAffairsComplaintPageState
           'subject': _subjectController.text.trim(),
           'description': _descriptionController.text.trim(),
           'evidenceImage': _base64Image,
+          'latitude': lat,
+          'longitude': lng,
+          'mapsUrl': mapsUrl,
+          'locationAccuracy': location?.accuracy,
+          'locationSource': location?.source,
+          'locationDescription': locDesc,
           'timestamp': FieldValue.serverTimestamp(),
           'status': 'Pending',
         });
@@ -82,7 +95,11 @@ class _StudentAffairsComplaintPageState
           'targetRole': 'student_affairs',
           'studentEmail': 'student_affairs@college.com',
           'title': 'New Complaint: ${widget.category}',
-          'body': 'Subject: ${_subjectController.text.trim()}\nFrom: ${widget.studentData['name'] ?? 'Student'}',
+          'body':
+              'Subject: ${_subjectController.text.trim()}\nFrom: ${widget.studentData['name'] ?? 'Student'}${locDesc != null ? "\nLocation: $locDesc" : ""}',
+          'latitude': lat,
+          'longitude': lng,
+          'mapsUrl': mapsUrl,
           'status': 'pending',
           'createdAt': FieldValue.serverTimestamp(),
           'type': 'complaint',

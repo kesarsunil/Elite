@@ -116,6 +116,13 @@ class NotificationService {
           >()
           ?.createNotificationChannel(channel);
 
+      // Request runtime notification permission on Android 13+
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+
       // Set background message handler
       FirebaseMessaging.onBackgroundMessage(
         _firebaseMessagingBackgroundHandler,
@@ -180,13 +187,14 @@ class NotificationService {
     // You can add navigation logic here based on payload
   }
 
-  /// Show local notification
+  /// Show local notification with custom ID and full expanded text
   Future<void> _showLocalNotification({
+    int? id,
     required String title,
     required String body,
     String? payload,
   }) async {
-    const AndroidNotificationDetails androidDetails =
+    final AndroidNotificationDetails androidDetails =
         AndroidNotificationDetails(
           'high_importance_channel',
           'High Importance Notifications',
@@ -203,14 +211,22 @@ class NotificationService {
           autoCancel: true,
           showWhen: true,
           visibility: NotificationVisibility.public,
+          styleInformation: BigTextStyleInformation(
+            body,
+            contentTitle: title,
+            htmlFormatBigText: false,
+            htmlFormatContentTitle: false,
+          ),
         );
 
-    const NotificationDetails notificationDetails = NotificationDetails(
+    final NotificationDetails notificationDetails = NotificationDetails(
       android: androidDetails,
     );
 
+    final notifId = id ?? (DateTime.now().microsecondsSinceEpoch % 100000000);
+
     await _localNotifications.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      notifId,
       title,
       body,
       notificationDetails,
@@ -218,24 +234,58 @@ class NotificationService {
     );
 
     if (kDebugMode) {
-      print('📱 Delivered notification: $title');
+      print('📱 Delivered notification (ID: $notifId): $title');
     }
   }
 
-  /// Send attendance notification
+  /// Send low attendance alert (< 75%) warning the student to attend classes
+  Future<void> sendLowAttendanceWarningNotification({
+    required String studentName,
+    required String courseName,
+    required String courseCode,
+    required double percentage,
+    int neededClasses = 0,
+    int? notificationId,
+  }) async {
+    final title =
+        '⚠️ Low Attendance Alert: $courseName (${percentage.toStringAsFixed(1)}%)';
+    final neededText = neededClasses > 0
+        ? 'You need $neededClasses more classes without missing to reach 75%.\n'
+        : 'Your attendance is currently below the mandatory 75%.\n';
+
+    final body =
+        'Alert: You have less than 75% in $courseName ($courseCode)!\n'
+        'Current Attendance: ${percentage.toStringAsFixed(1)}%\n'
+        '$neededText'
+        '👉 Please go to that class to avoid debarment!';
+
+    final id = notificationId ?? (courseCode.hashCode.abs() % 100000);
+
+    await _showLocalNotification(
+      id: id,
+      title: title,
+      body: body,
+      payload: 'low_attendance_$courseCode',
+    );
+  }
+
+  /// Send attendance notification (backwards compatible)
   Future<void> sendAttendanceNotification({
     required String studentName,
     required String facultyName,
     required double percentage,
+    int neededClasses = 0,
+    String? courseCode,
+    int? id,
   }) async {
-    String title = 'Low Attendance Alert! ⚠️';
-    String body =
-        'Dear $studentName, your attendance with $facultyName is ${percentage.toStringAsFixed(1)}%. Minimum required: 75%';
-
-    await _showLocalNotification(
-      title: title,
-      body: body,
-      payload: 'attendance_alert',
+    final code = courseCode ?? facultyName;
+    await sendLowAttendanceWarningNotification(
+      studentName: studentName,
+      courseName: facultyName,
+      courseCode: code,
+      percentage: percentage,
+      neededClasses: neededClasses,
+      notificationId: id,
     );
   }
 
@@ -254,9 +304,45 @@ class NotificationService {
         '$className by $facultyName\nTime: $timeSlot\nStatus: You were marked $status';
 
     await _showLocalNotification(
+      id: className.hashCode.abs() % 100000,
       title: title,
       body: body,
       payload: 'attendance_status',
+    );
+  }
+
+  /// Send SIS portal attendance update notification for a specific student
+  Future<void> sendSisAttendanceUpdateNotification({
+    required String studentName,
+    required String courseName,
+    required String courseCode,
+    required String status, // 'Present', 'Absent', 'On Duty'
+    required String timeSlot,
+    String? facultyName,
+    String? date,
+  }) async {
+    final isPresent = status.toLowerCase().contains('present');
+    final isAbsent = status.toLowerCase().contains('absent');
+    final emoji = isPresent ? '✅' : (isAbsent ? '❌' : 'ℹ️');
+
+    final title = '$emoji $status in $courseName';
+
+    final facultyLine = (facultyName != null &&
+            facultyName.isNotEmpty &&
+            facultyName != 'Unknown')
+        ? 'Sir/Faculty: $facultyName\n'
+        : '';
+    final timeLine = (timeSlot.isNotEmpty) ? 'Time/Slot: $timeSlot\n' : '';
+    final dateLine = (date != null && date.isNotEmpty) ? 'Date: $date\n' : '';
+
+    final body =
+        '$courseName ($courseCode)\n$facultyLine$timeLine${dateLine}Status: You were marked $status';
+
+    await _showLocalNotification(
+      id: courseCode.hashCode.abs() % 100000,
+      title: title,
+      body: body,
+      payload: 'sis_attendance_update',
     );
   }
 

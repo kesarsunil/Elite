@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../services/location_service.dart';
 
 class SecurityDashboardPage extends StatefulWidget {
   final Map<String, dynamic> securityData;
@@ -24,11 +26,13 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
   static const _accentLight = Color(0xFF38BDF8);
 
   String _studentSearchQuery = '';
+  String _complaintsCategoryFilter = 'All'; // All, Ragging, SOS, Theft, Substance Abuse, Pending
+  String _complaintsSearchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 5, vsync: this);
   }
 
   @override
@@ -43,7 +47,8 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
   String get _guardEmail => widget.securityData['email'] ?? '';
 
   Future<void> _makePhoneCall(String phoneNumber) async {
-    final uri = Uri.parse('tel:$phoneNumber');
+    final cleanPhone = phoneNumber.replaceAll(RegExp(r'[^\d+]'), '');
+    final uri = Uri.parse('tel:$cleanPhone');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else {
@@ -56,6 +61,44 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
         );
       }
     }
+  }
+
+  void _showImageDialog(BuildContext context, String base64String) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(16),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              InteractiveViewer(
+                panEnabled: true,
+                boundaryMargin: const EdgeInsets.all(20),
+                minScale: 0.5,
+                maxScale: 4,
+                child: Image.memory(
+                  base64Decode(base64String),
+                  fit: BoxFit.contain,
+                ),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton(
+                  icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.black54,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -141,7 +184,7 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: _accentLight,
+          indicatorColor: const Color(0xFFEF4444), // Highlight with alert color
           indicatorWeight: 3,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white38,
@@ -151,6 +194,10 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
           ),
           isScrollable: true,
           tabs: const [
+            Tab(
+              icon: Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+              text: 'Ragging & Complaints',
+            ),
             Tab(icon: Icon(Icons.compare_arrows_rounded), text: 'Gate Movement'),
             Tab(icon: Icon(Icons.verified_user_rounded), text: 'Verify Passes'),
             Tab(icon: Icon(Icons.badge_rounded), text: 'Visitors'),
@@ -158,20 +205,1259 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          _buildMovementLogsTab(),
-          _buildVerificationTab(),
-          _buildVisitorsTab(),
-          _buildEmergencyTab(),
+          // Live Alert Banner if any active Ragging or SOS Emergency exists
+          _buildUrgentRaggingAlertBanner(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                _buildComplaintsTab(),
+                _buildMovementLogsTab(),
+                _buildVerificationTab(),
+                _buildVisitorsTab(),
+                _buildEmergencyTab(),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
   // ==========================================
-  // TAB 1: GATE MOVEMENT LOGS
+  // URGENT RAGGING / SOS ALERT BANNER
+  // ==========================================
+  Widget _buildUrgentRaggingAlertBanner() {
+    return StreamBuilder<QuerySnapshot>(
+      stream: _firestore
+          .collection('student_affairs_complaints')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SizedBox.shrink();
+
+        final docs = snapshot.data!.docs;
+        final urgentDocs = docs.where((doc) {
+          final data = doc.data() as Map<String, dynamic>;
+          final cat = (data['category'] ?? '').toString();
+          final status = (data['status'] ?? 'Pending').toString();
+          final isPending = status.toLowerCase() != 'resolved';
+          final isUrgentCategory = cat == 'Ragging' || cat == 'SOS EMERGENCY';
+          return isPending && isUrgentCategory;
+        }).toList();
+
+        if (urgentDocs.isEmpty) return const SizedBox.shrink();
+
+        final count = urgentDocs.length;
+        final latest = urgentDocs.first.data() as Map<String, dynamic>;
+        final latestCategory = latest['category'] ?? 'RAGGING / SOS';
+        final latestStudent = latest['studentName'] ?? 'A student';
+
+        return GestureDetector(
+          onTap: () {
+            _tabController.animateTo(0);
+          },
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF991B1B), Color(0xFFDC2626)],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFDC2626).withOpacity(0.4),
+                  blurRadius: 10,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: Colors.white24,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            '🚨 $count ACTIVE $latestCategory ALERT',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black26,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'ACTION NEEDED',
+                              style: TextStyle(
+                                color: Colors.yellowAccent,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Reported by $latestStudent. Tap to open and respond immediately.',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.9),
+                          fontSize: 12,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (latest['latitude'] != null && latest['longitude'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.my_location_rounded,
+                                  color: Colors.yellowAccent, size: 13),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Live GPS: ${(latest['latitude'] as num).toDouble().toStringAsFixed(5)}, ${(latest['longitude'] as num).toDouble().toStringAsFixed(5)}',
+                                style: const TextStyle(
+                                  color: Colors.yellowAccent,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    _tabController.animateTo(0);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFFDC2626),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    minimumSize: Size.zero,
+                  ),
+                  child: const Text(
+                    'VIEW',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ==========================================
+  // TAB 1: RAGGING & STUDENT COMPLAINTS
+  // ==========================================
+  Widget _buildComplaintsTab() {
+    return Column(
+      children: [
+        // Search & Filter header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Search input
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: _card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _cardBorder),
+                ),
+                child: TextField(
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    icon: const Icon(Icons.search_rounded, color: Colors.white60),
+                    hintText: 'Search complaints by student name, subject, or details...',
+                    hintStyle: TextStyle(color: Colors.white.withOpacity(0.35)),
+                    border: InputBorder.none,
+                    suffixIcon: _complaintsSearchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, color: Colors.white60),
+                            onPressed: () =>
+                                setState(() => _complaintsSearchQuery = ''),
+                          )
+                        : null,
+                  ),
+                  onChanged: (val) {
+                    setState(() {
+                      _complaintsSearchQuery = val.trim().toLowerCase();
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Filter Chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildFilterChip('All', 'All Complaints'),
+                    _buildFilterChip('Ragging & SOS', '🚨 Ragging & SOS', isEmergency: true),
+                    _buildFilterChip('Ragging', 'Ragging'),
+                    _buildFilterChip('SOS EMERGENCY', 'SOS Emergency'),
+                    _buildFilterChip('Theft', 'Theft'),
+                    _buildFilterChip('Substance Abuse', 'Substance Abuse'),
+                    _buildFilterChip('Pending', 'Pending Only'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Live complaints stream
+        Expanded(
+          child: StreamBuilder<QuerySnapshot>(
+            stream: _firestore
+                .collection('student_affairs_complaints')
+                .orderBy('timestamp', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Error: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                );
+              }
+
+              final allDocs = snapshot.data?.docs ?? [];
+              final filteredDocs = allDocs.where((doc) {
+                final data = doc.data() as Map<String, dynamic>;
+                final category = (data['category'] ?? '').toString();
+                final subject = (data['subject'] ?? '').toString().toLowerCase();
+                final description = (data['description'] ?? '').toString().toLowerCase();
+                final studentName = (data['studentName'] ?? '').toString().toLowerCase();
+                final studentEmail = (data['studentEmail'] ?? '').toString().toLowerCase();
+                final status = (data['status'] ?? 'Pending').toString();
+
+                // Category filter check
+                if (_complaintsCategoryFilter == 'Ragging & SOS') {
+                  if (category != 'Ragging' && category != 'SOS EMERGENCY') {
+                    return false;
+                  }
+                } else if (_complaintsCategoryFilter == 'Pending') {
+                  if (status.toLowerCase() == 'resolved') {
+                    return false;
+                  }
+                } else if (_complaintsCategoryFilter != 'All') {
+                  if (category.toLowerCase() != _complaintsCategoryFilter.toLowerCase()) {
+                    return false;
+                  }
+                }
+
+                // Search query check
+                if (_complaintsSearchQuery.isNotEmpty) {
+                  final matches = studentName.contains(_complaintsSearchQuery) ||
+                      studentEmail.contains(_complaintsSearchQuery) ||
+                      subject.contains(_complaintsSearchQuery) ||
+                      description.contains(_complaintsSearchQuery) ||
+                      category.toLowerCase().contains(_complaintsSearchQuery);
+                  if (!matches) return false;
+                }
+
+                return true;
+              }).toList();
+
+              if (filteredDocs.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 64,
+                        color: Colors.white.withOpacity(0.2),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'No complaints found matching this filter',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.5),
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Student complaints will appear here in real-time',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.3),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                itemCount: filteredDocs.length,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                itemBuilder: (context, index) {
+                  final doc = filteredDocs[index];
+                  final docId = doc.id;
+                  final data = doc.data() as Map<String, dynamic>;
+
+                  final studentEmail = data['studentEmail'] ?? 'Unknown';
+                  final studentName = data['studentName'] ?? 'Student';
+                  final category = data['category'] ?? 'General';
+                  final subject = data['subject'] ?? 'No Subject';
+                  final description = data['description'] ?? 'No Description';
+                  final evidenceImage = data['evidenceImage'] as String?;
+                  final timestamp = data['timestamp'] as Timestamp?;
+                  final status = data['status'] ?? 'Pending';
+                  final securityActionNote = data['securityActionNote'] as String?;
+                  final securityOfficer = data['securityOfficer'] as String?;
+                  final lat = data['latitude'] is num
+                      ? (data['latitude'] as num).toDouble()
+                      : double.tryParse(data['latitude']?.toString() ?? '');
+                  final lng = data['longitude'] is num
+                      ? (data['longitude'] as num).toDouble()
+                      : double.tryParse(data['longitude']?.toString() ?? '');
+                  final mapsUrl = data['mapsUrl'] as String?;
+                  final locationAccuracy =
+                      (data['locationAccuracy'] as num?)?.toDouble();
+                  final locationDescription =
+                      data['locationDescription'] as String?;
+                  final liveTrackingActive = data['liveTrackingActive'] == true;
+                  final isResolved = status == 'Resolved';
+
+                  final isRagging = category == 'Ragging';
+                  final isSOS = category == 'SOS EMERGENCY';
+                  final isCritical = isRagging || isSOS;
+
+                  String dateString = 'Recent';
+                  if (timestamp != null) {
+                    final date = timestamp.toDate();
+                    dateString = DateFormat('dd MMM yyyy • hh:mm a').format(date);
+                  }
+
+                  Color cardBorderColor;
+                  Color categoryBadgeColor;
+                  IconData categoryIcon;
+
+                  if (isSOS) {
+                    cardBorderColor = const Color(0xFFEF4444);
+                    categoryBadgeColor = const Color(0xFFDC2626);
+                    categoryIcon = Icons.warning_rounded;
+                  } else if (isRagging) {
+                    cardBorderColor = const Color(0xFFDC2626);
+                    categoryBadgeColor = const Color(0xFFDC2626);
+                    categoryIcon = Icons.report_problem_rounded;
+                  } else if (category == 'Theft') {
+                    cardBorderColor = const Color(0xFFD97706);
+                    categoryBadgeColor = const Color(0xFFD97706);
+                    categoryIcon = Icons.front_hand_rounded;
+                  } else if (category == 'Substance Abuse') {
+                    cardBorderColor = const Color(0xFF7C3AED);
+                    categoryBadgeColor = const Color(0xFF7C3AED);
+                    categoryIcon = Icons.smoking_rooms_rounded;
+                  } else {
+                    cardBorderColor = _cardBorder;
+                    categoryBadgeColor = _accent;
+                    categoryIcon = Icons.error_outline_rounded;
+                  }
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isCritical
+                          ? const Color(0xFF1E1010) // Reddish dark background
+                          : _card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: cardBorderColor,
+                        width: isCritical ? 1.5 : 1.0,
+                      ),
+                      boxShadow: isCritical
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFDC2626).withOpacity(0.18),
+                                blurRadius: 10,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Critical Alert Bar for Ragging & SOS
+                        if (isCritical) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDC2626).withOpacity(0.25),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: const Color(0xFFEF4444).withOpacity(0.6),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.warning_rounded,
+                                  color: Color(0xFFEF4444),
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    isRagging
+                                        ? '⚠️ ANTI-RAGGING COMPLAINT — URGENT CAMPUS SAFETY ISSUE'
+                                        : '🚨 SOS EMERGENCY — IMMEDIATE RESPONSE REQUIRED',
+                                    style: const TextStyle(
+                                      color: Color(0xFFEF4444),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Header with Category & Status
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: categoryBadgeColor.withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                categoryIcon,
+                                color: categoryBadgeColor,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: categoryBadgeColor,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          category.toUpperCase(),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _buildStatusBadge(status),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    subject,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Student Info
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black45,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.person_outline_rounded,
+                                size: 16,
+                                color: Colors.white60,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  '$studentName • $studentEmail',
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.phone_rounded,
+                                  size: 16,
+                                  color: Color(0xFF10B981),
+                                ),
+                                tooltip: 'Contact Student',
+                                constraints: const BoxConstraints(),
+                                padding: EdgeInsets.zero,
+                                onPressed: () =>
+                                    _contactStudent(studentName, studentEmail),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Description
+                        Text(
+                          description,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.85),
+                            fontSize: 14,
+                            height: 1.45,
+                          ),
+                        ),
+
+                        // Evidence Image if uploaded
+                        if (evidenceImage != null) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                _showImageDialog(context, evidenceImage),
+                            icon: const Icon(
+                              Icons.image_rounded,
+                              size: 18,
+                              color: Color(0xFF38BDF8),
+                            ),
+                            label: const Text(
+                              'View Uploaded Proof / Evidence',
+                              style: TextStyle(
+                                color: Color(0xFF38BDF8),
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFF38BDF8)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                        ],
+
+                        // Student Live GPS Location Card
+                        if (lat != null && lng != null) ...[
+                          const SizedBox(height: 12),
+                          if (isResolved || !liveTrackingActive) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF059669).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFF10B981).withValues(alpha: 0.5),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.check_circle_rounded,
+                                      color: Color(0xFF10B981), size: 18),
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'Action Resolved — Live Location Tracking Stopped',
+                                      style: TextStyle(
+                                        color: Color(0xFF10B981),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        LocationService().openMap(lat, lng),
+                                    child: const Text('View Last GPS',
+                                        style: TextStyle(
+                                            color: Color(0xFF38BDF8),
+                                            fontSize: 11)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ] else ...[
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDC2626).withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFEF4444).withValues(alpha: 0.5),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFEF4444),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.my_location_rounded,
+                                          color: Colors.white,
+                                          size: 14,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Text(
+                                        'STUDENT LIVE GPS LOCATION',
+                                        style: TextStyle(
+                                          color: Color(0xFFEF4444),
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 12,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      if (locationAccuracy != null)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black45,
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            '±${locationAccuracy.toStringAsFixed(1)}m precision',
+                                            style: const TextStyle(
+                                              color: Colors.white70,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.pin_drop_rounded,
+                                          color: Colors.white70, size: 16),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Coordinates: ${lat.toStringAsFixed(6)}, ${lng.toStringAsFixed(6)}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (locationDescription != null &&
+                                      locationDescription.isNotEmpty)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                          top: 3, left: 22),
+                                      child: Text(
+                                        locationDescription,
+                                        style: const TextStyle(
+                                            color: Colors.white60, fontSize: 11),
+                                      ),
+                                    ),
+                                  const SizedBox(height: 10),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFFDC2626),
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 10),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.navigation_rounded,
+                                          size: 18),
+                                      label: const Text(
+                                        'Open Google Maps & Navigate to Student',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      onPressed: () async {
+                                        final ok = await LocationService()
+                                            .openMap(lat, lng);
+                                        if (!ok && context.mounted) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                  'GPS: $lat, $lng (Could not open external map app)'),
+                                              backgroundColor: Colors.red,
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+
+                        // Security Action Note if already recorded
+                        if (securityActionNote != null &&
+                            securityActionNote.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0284C7).withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFF0284C7).withOpacity(0.3),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.security,
+                                  size: 16,
+                                  color: Color(0xFF38BDF8),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Security Action Note (By ${securityOfficer ?? 'Security'}):',
+                                        style: const TextStyle(
+                                          color: Color(0xFF38BDF8),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        securityActionNote,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 12),
+
+                        // Timestamp & Action buttons
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              dateString,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.4),
+                                fontSize: 11,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _contactStudent(studentName, studentEmail),
+                                  icon: const Icon(
+                                    Icons.call,
+                                    size: 14,
+                                    color: Color(0xFF10B981),
+                                  ),
+                                  label: const Text(
+                                    'Call Student',
+                                    style: TextStyle(
+                                      color: Color(0xFF10B981),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(
+                                      color: Color(0xFF10B981),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton.icon(
+                                  onPressed: () => _showUpdateComplaintDialog(
+                                    docId: docId,
+                                    category: category,
+                                    studentName: studentName,
+                                    currentStatus: status,
+                                    existingNote: securityActionNote,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.edit_note_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                  label: const Text(
+                                    'Take Action',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: isCritical
+                                        ? const Color(0xFFDC2626)
+                                        : _accent,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    minimumSize: Size.zero,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterChip(String key, String label, {bool isEmergency = false}) {
+    final isSelected = _complaintsCategoryFilter == key;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _complaintsCategoryFilter = key;
+        });
+      },
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isEmergency ? const Color(0xFFDC2626) : _accent)
+              : _card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? Colors.transparent
+                : (isEmergency
+                    ? const Color(0xFFDC2626).withOpacity(0.5)
+                    : _cardBorder),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.white70,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    Color badgeColor;
+    String label = status;
+
+    switch (status.toLowerCase()) {
+      case 'resolved':
+        badgeColor = const Color(0xFF059669);
+        break;
+      case 'under investigation':
+      case 'security dispatched':
+        badgeColor = const Color(0xFF2563EB);
+        break;
+      case 'action taken':
+        badgeColor = const Color(0xFFD97706);
+        break;
+      default:
+        badgeColor = const Color(0xFFDC2626);
+        label = 'Pending';
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: badgeColor.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: badgeColor.withOpacity(0.5)),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: TextStyle(
+          color: badgeColor,
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _contactStudent(String studentName, String studentEmail) async {
+    try {
+      final studentQuery = await _firestore
+          .collection('students')
+          .where('email', isEqualTo: studentEmail.trim().toLowerCase())
+          .get();
+
+      String? phone;
+      if (studentQuery.docs.isNotEmpty) {
+        final data = studentQuery.docs.first.data();
+        phone = data['mobile'] as String?;
+      }
+
+      if (!mounted) return;
+
+      if (phone != null && phone.trim().isNotEmpty) {
+        _makePhoneCall(phone.trim());
+      } else {
+        // Show dialog with email and control room options
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: _card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: _cardBorder),
+            ),
+            title: Text(
+              'Contact $studentName',
+              style: const TextStyle(color: Colors.white),
+            ),
+            content: Text(
+              'Direct phone not listed in profile.\n\nEmail: $studentEmail\n\nYou can also contact the Campus Control Room to dispatch an officer immediately.',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Close'),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _makePhoneCall('9876543210');
+                },
+                icon: const Icon(Icons.call, size: 16),
+                label: const Text('Call Security Desk'),
+                style: ElevatedButton.styleFrom(backgroundColor: _accent),
+              ),
+            ],
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error finding student contact: $e')),
+        );
+      }
+    }
+  }
+
+  void _showUpdateComplaintDialog({
+    required String docId,
+    required String category,
+    required String studentName,
+    required String currentStatus,
+    String? existingNote,
+  }) {
+    final noteController = TextEditingController(text: existingNote ?? '');
+    String selectedStatus = currentStatus.toLowerCase() == 'pending'
+        ? 'Under Investigation'
+        : currentStatus;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: _card,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: _cardBorder),
+              ),
+              title: Row(
+                children: [
+                  const Icon(Icons.security, color: _accentLight),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Security Action: $category',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Reported by $studentName',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.6),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Update Complaint Status',
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<String>(
+                      value: [
+                        'Pending',
+                        'Under Investigation',
+                        'Security Dispatched',
+                        'Action Taken',
+                        'Resolved'
+                      ].contains(selectedStatus)
+                          ? selectedStatus
+                          : 'Under Investigation',
+                      dropdownColor: const Color(0xFF222222),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        border: OutlineInputBorder(),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Pending',
+                          child: Text('Pending Review'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Security Dispatched',
+                          child: Text('🚨 Security Dispatched to Scene'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Under Investigation',
+                          child: Text('🔍 Under Investigation'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Action Taken',
+                          child: Text('⚡ Action Taken / Managed'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Resolved',
+                          child: Text('✅ Resolved / Closed'),
+                        ),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() => selectedStatus = val);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: noteController,
+                      maxLines: 3,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: const InputDecoration(
+                        labelText: 'Security Officer Action Notes',
+                        hintText:
+                            'e.g. Guard team dispatched to 2nd floor; student secured, reported to HOD.',
+                        hintStyle: TextStyle(color: Colors.white30),
+                        labelStyle: TextStyle(color: Colors.white70),
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    try {
+                      final isResolved = selectedStatus == 'Resolved';
+                      final Map<String, dynamic> updateData = {
+                        'status': selectedStatus,
+                        'securityActionNote': noteController.text.trim(),
+                        'securityOfficer': _guardName,
+                        'securityGate': _guardGate,
+                        'securityActionTime': FieldValue.serverTimestamp(),
+                      };
+                      if (isResolved) {
+                        updateData['liveTrackingActive'] = false;
+                        updateData['resolvedAt'] = FieldValue.serverTimestamp();
+                      }
+                      await _firestore
+                          .collection('student_affairs_complaints')
+                          .doc(docId)
+                          .update(updateData);
+
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('✅ Complaint status updated by Security!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Error updating: $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF059669),
+                  ),
+                  child: const Text(
+                    'Save Action',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ==========================================
+  // TAB 2: GATE MOVEMENT LOGS
   // ==========================================
   Widget _buildMovementLogsTab() {
     return Column(
@@ -668,7 +1954,7 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
   }
 
   // ==========================================
-  // TAB 2: VERIFY STUDENTS & APPROVED OUT-PASSES
+  // TAB 3: VERIFY STUDENTS & APPROVED OUT-PASSES
   // ==========================================
   Widget _buildVerificationTab() {
     return SingleChildScrollView(
@@ -1141,7 +2427,7 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
   }
 
   // ==========================================
-  // TAB 3: VISITOR MANAGEMENT
+  // TAB 4: VISITOR MANAGEMENT
   // ==========================================
   Widget _buildVisitorsTab() {
     return Column(
@@ -1594,7 +2880,7 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
   }
 
   // ==========================================
-  // TAB 4: EMERGENCY & ALERTS
+  // TAB 5: EMERGENCY & ALERTS
   // ==========================================
   Widget _buildEmergencyTab() {
     return SingleChildScrollView(
@@ -2053,4 +3339,3 @@ class _SecurityDashboardPageState extends State<SecurityDashboardPage>
     );
   }
 }
-
